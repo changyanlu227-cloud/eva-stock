@@ -65,6 +65,14 @@ node _serve.cjs
 - 六角形 AT FIELD 背景、掃描線、glitch 標題皆為 inline SVG／CSS，無外部圖片依賴
 - 支援 RWD 與 `prefers-reduced-motion`
 
+## 錯誤記錄（耕莘表）
+
+踩過的坑以 **GitHub Issues** 累加：https://github.com/changyanlu227-cloud/eva-stock/issues
+
+| Issue | 錯誤 | 狀態 |
+|---|---|---|
+| [#1](https://github.com/changyanlu227-cloud/eva-stock/issues/1) | HF Static Space CORS 容錯鏈全滅、看板卡「起動中…」 | ✅ 已修復（並行 races＋jina） |
+
 ## 免責
 
 資料源為期交所與 Yahoo Finance 公開 API，僅供看盤參考，不是投資建議。

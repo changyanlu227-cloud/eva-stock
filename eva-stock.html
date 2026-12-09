@@ -335,37 +335,46 @@ function fmtInTz(d,tz){try{return new Intl.DateTimeFormat('en-GB',{timeZone:tz,h
 function tzMinutes(tz){try{const p=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());let h=0,m=0;for(const x of p){if(x.type==='hour')h=+x.value%24;if(x.type==='minute')m=+x.value;}return h*60+m;}catch(e){return -1;}}
 function tzWeekend(tz){try{const w=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short'}).format(new Date());return w==='Sat'||w==='Sun';}catch(e){return false;}}
 
-/* ══════════════ CORS proxy 容錯鏈（沿用 stock-platform 策略） ══════════════ */
-const PROXIES={
-  direct:null,
-  local:'/proxy?url={URL}',
-  codetabs:'https://api.codetabs.com/v1/proxy/?quest={URL}',
-  allorigins:'https://api.allorigins.win/raw?url={URL}',
-  alloriginsJson:'https://api.allorigins.win/get?url={URL}',
-  corsproxy:'https://corsproxy.io/?url={URL}',
-};
+/* ══════════════ CORS proxy 容錯鏈（並行 races、先通先贏） ══════════════
+   实测（2026-12）：corsproxy.io／cors.lol 需 API key、cors-anywhere 需啟用、
+   thingproxy／codetabs 不穩、allorigins 動輒 >9s；r.jina.ai 免 key 全通但會包
+   「Title:/URL Source:/Markdown Content:」標頭 → unwrap 時砍到第一個 { 或 [ 。 */
+const PROXY_TPL=[
+  ['direct',u=>u],
+  ['jina',u=>'https://r.jina.ai/'+u],
+  ['allorigins',u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u)],
+  ['alloriginsGet',u=>'https://api.allorigins.win/get?url='+encodeURIComponent(u)],
+  ['codetabs',u=>'https://api.codetabs.com/v1/proxy/?quest='+encodeURIComponent(u)],
+  ['local',u=>'/proxy?url='+encodeURIComponent(u)],
+];
+const PROXY_BUDGET={direct:6000,jina:14000,allorigins:30000,alloriginsGet:30000,codetabs:14000,local:8000};
 const LOCAL_OK=(location.protocol==='http:'||location.protocol==='https:')&&(location.hostname==='127.0.0.1'||location.hostname==='localhost');
-const TRY_ORDER=['direct',...(LOCAL_OK?['local']:[]),'codetabs','allorigins','alloriginsJson','corsproxy'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function proxyFetch(target,prefer,budget){
-  budget=budget||7000;
-  const order=[...new Set([...(LOCAL_OK?['local']:[]),...(prefer||[]),...TRY_ORDER])];
-  let lastErr=null;
-  for(const name of order){
-    const tpl=PROXIES[name];
-    const url=tpl?tpl.replace('{URL}',encodeURIComponent(target)):target;
-    const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),budget);
-    try{
-      const r=await fetch(url,{signal:ctrl.signal,cache:'no-store'});
-      clearTimeout(tm);
-      if(!r.ok)throw new Error('HTTP '+r.status);
-      let body=await r.text();
-      if(name==='alloriginsJson'){try{body=JSON.parse(body).contents||body;}catch(e){}}
-      if(!body||body.length<8)throw new Error('空回應');
-      return body;
-    }catch(e){clearTimeout(tm);lastErr=e;}
+function unwrapProxy(name,body){
+  if(name==='jina'){
+    const k=Math.min(...['{','['].map(c=>{const i=body.indexOf(c);return i<0?Infinity:i;}));
+    if(isFinite(k))body=body.slice(k);
   }
-  throw lastErr||new Error('所有 proxy 端點皆失敗');
+  if(name==='alloriginsGet'){try{body=JSON.parse(body).contents||body;}catch(e){}}
+  return body;
+}
+async function proxyFetch(target){
+  const entries=PROXY_TPL.filter(([n])=>n!=='local'||LOCAL_OK);
+  const attempts=entries.map(([name,tpl])=>(async()=>{
+    const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),PROXY_BUDGET[name]);
+    try{
+      const r=await fetch(tpl(target),{signal:ctrl.signal,cache:'no-store'});
+      clearTimeout(tm);
+      if(!r.ok)throw new Error(name+' HTTP '+r.status);
+      let body=unwrapProxy(name,await r.text());
+      if(!body||body.length<8)throw new Error(name+' 空回應');
+      return body;
+    }catch(e){clearTimeout(tm);throw e;}
+  })());
+  let left=attempts.length,lastErr=null;
+  return new Promise((resolve,reject)=>{
+    for(const p of attempts)p.then(resolve,e=>{lastErr=e;if(--left===0)reject(lastErr||new Error('所有 proxy 端點皆失敗'));});
+  });
 }
 
 /* ══════════════ 標的定義 ══════════════ */
@@ -380,7 +389,7 @@ const state={};
 /* ══════════════ 期交所（台指期 日盤/夜盤） ══════════════ */
 async function fetchTaifex(objId){
   const url='https://www.taifex.com.tw/cht/quotesApi/getQuotes?objId='+objId;
-  const txt=await proxyFetch(url,['direct','codetabs','allorigins','alloriginsJson','corsproxy'],7000);
+  const txt=await proxyFetch(url);
   const arr=JSON.parse(txt);
   if(!Array.isArray(arr))throw new Error('期交所格式異常');
   return arr;
@@ -457,20 +466,10 @@ async function loadYahoo(sym){
   const q=`interval=5m&range=1d&includePrePost=false`;
   const b1=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?${q}`;
   const b2=`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?${q}`;
-  const cands=[
-    {url:b1,prefer:'direct',budget:12000},
-    {url:b2,prefer:'direct',budget:12000},
-    {url:b1,prefer:'direct',budget:12000},
-    {url:b1,prefer:'codetabs',budget:8000},
-    {url:b1,prefer:'allorigins',budget:8000},
-    {url:b1,prefer:'alloriginsJson',budget:8000},
-    {url:b1,prefer:'corsproxy',budget:8000},
-    {url:b2,prefer:'codetabs',budget:8000},
-  ];
   let lastErr;
-  for(const c of cands){
+  for(const u of [b1,b2]){
     try{
-      const txt=await proxyFetch(c.url,[c.prefer],c.budget);
+      const txt=await proxyFetch(u);
       const j=JSON.parse(txt);
       const r=j&&j.chart&&j.chart.result&&j.chart.result[0];
       if(r&&r.meta&&r.meta.regularMarketPrice!=null)return parseYahoo(r);

@@ -33,6 +33,15 @@
 
 ![NERV CAM](assets/03-nerv-cam.jpeg)
 
+## Hugging Face Space
+
+- Space：https://huggingface.co/spaces/Changeyan/eva-stock
+- Live：https://changeyan-eva-stock.static.hf.space/
+- 採 **Static Space**（2026 起 free 帳號的 Docker／Gradio Space 需 PRO）：純前端單檔 `index.html`，
+  資料改走瀏覽器端 proxy  races 链，無需伺服器
+
+![HF Live](assets/04-hf-live.jpeg)
+
 ## 快速開始
 
 ```bash
@@ -44,7 +53,10 @@ node _serve.cjs
 
 - `/quote`：伺服器端一次聚合期交所＋Yahoo 全部來源，**徹底繞開瀏覽器 CORS 與 rate limit**（页面優先走這條）
 - `/proxy?url=`：通用反向代理備援
-- 沒開伺服器時，頁面自動退回「直連 → 本地 proxy → codetabs → allorigins → corsproxy」容錯鏈逐卡抓取
+- 沒開伺服器時（或 HF Static Space 上），頁面改走**並行 races** 容錯鏈逐卡抓取：
+  直連 → `r.jina.ai` → allorigins → codetabs → 本地 proxy，**先通先贏**
+  （2026-12 实测：corsproxy.io／cors.lol 已需 API key、cors-anywhere 需啟用、thingproxy 已死，故移除；
+  jina 免 key 但會包 `Title:/URL Source:` 標頭，抓取後會砍到第一個 `{`／`[` 再解析）
 
 ## 技術備註
 

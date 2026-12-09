@@ -10,6 +10,8 @@ const QUOTE_SRC = {
   SOX: 'https://query1.finance.yahoo.com/v8/finance/chart/%5ESOX?interval=5m&range=1d&includePrePost=false',
   NVDA: 'https://query1.finance.yahoo.com/v8/finance/chart/NVDA?interval=5m&range=1d&includePrePost=false',
 };
+const PORT = process.env.PORT || 8123;
+const HOST = process.env.HOST || '127.0.0.1';
 http.createServer(async (req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/') {
@@ -47,6 +49,4 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': ct, 'Cache-Control': 'no-store' });
     res.end(d);
   });
-const PORT = process.env.PORT || 8123;
-const HOST = process.env.HOST || '127.0.0.1';
 }).listen(PORT, HOST, () => console.log('serving on ' + HOST + ':' + PORT));

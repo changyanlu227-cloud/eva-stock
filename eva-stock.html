@@ -722,14 +722,12 @@ async function refreshAll(){
   nextRefreshAt=Date.now()+REFRESH_MS;
   $('#btnRefresh').textContent='SYNCING…';
   let done=false;
-  if(LOCAL_OK){
-    try{
-      const bundle=await loadQuoteBundle();
-      const res=bundleToStates(bundle);
-      for(const cfg of CARDS){state[cfg.id]=res[cfg.id];renderCard(cfg,state[cfg.id]);}
-      done=true;
-    }catch(e){/* 聚合端點失敗 → 退回逐卡抓取 */}
-  }
+  try{
+    const bundle=await loadQuoteBundle();
+    const res=bundleToStates(bundle);
+    for(const cfg of CARDS){state[cfg.id]=res[cfg.id];renderCard(cfg,state[cfg.id]);}
+    done=true;
+  }catch(e){/* 聚合端點失敗（file:// 或無伺服器）→ 退回逐卡抓取 */}
   if(!done){
     await Promise.allSettled(CARDS.map(async (cfg,i)=>{
       if(i)await sleep(650*i);

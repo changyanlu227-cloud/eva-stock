@@ -12,7 +12,10 @@ const QUOTE_SRC = {
 };
 http.createServer(async (req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0]);
-  if (p === '/') p = '/japanese-garden.html';
+  if (p === '/') {
+    const def = ['index.html', 'eva-stock.html', 'japanese-garden.html'].find(f => fs.existsSync(path.join(root, f))) || 'japanese-garden.html';
+    p = '/' + def;
+  }
   if (p === '/quote') {
     const out = {};
     await Promise.all(Object.entries(QUOTE_SRC).map(async ([k, u]) => {
@@ -44,4 +47,6 @@ http.createServer(async (req, res) => {
     res.writeHead(200, { 'Content-Type': ct, 'Cache-Control': 'no-store' });
     res.end(d);
   });
-}).listen(8123, '127.0.0.1', () => console.log('serving on 8123'));
+const PORT = process.env.PORT || 8123;
+const HOST = process.env.HOST || '127.0.0.1';
+}).listen(PORT, HOST, () => console.log('serving on ' + HOST + ':' + PORT));

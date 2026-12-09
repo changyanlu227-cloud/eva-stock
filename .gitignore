@@ -1,0 +1,7 @@
+# 本 repo 只追蹤 EVA 看盤終端相關檔案
+/*
+!/.gitignore
+!/README.md
+!/_serve.cjs
+!/eva-stock.html
+!/assets/

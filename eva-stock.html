@@ -1,0 +1,787 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EVA·STOCK ／ 福音戰士看盤終端</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Share+Tech+Mono&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#060609;
+  --panel:rgba(15,13,26,.88);
+  --panel2:rgba(24,19,40,.92);
+  --orange:#ff6a00;
+  --orange-soft:#ff9e4a;
+  --amber:#ffb300;
+  --purple:#8a2be2;
+  --purple-soft:#b07cff;
+  --green:#3dff9a;
+  --red:#ff2d3a;
+  --red-deep:#c40e1e;
+  --ink:#e8e2d9;
+  --dim:#8f8a9e;
+  --line:rgba(255,106,0,.35);
+  --mono:'Share Tech Mono','Noto Sans TC',monospace;
+  --tech:'Orbitron','Noto Sans TC',sans-serif;
+  --cjk:'Noto Sans TC',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--ink);
+  font-family:var(--mono);
+  overflow-x:hidden;min-height:100vh;
+}
+/* ── 六角形 AT FIELD 背景 ── */
+body::before{
+  content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'%3E%3Cg fill='none' stroke='%23ff6a00' stroke-opacity='0.07' stroke-width='1'%3E%3Cpath d='M28 65L0 49L0 16L28 0L56 16L56 49L28 65zM28 97L0 81L0 48M28 97L56 81L56 48M0 16L28 32L56 16M28 32L28 65'/%3E%3C/g%3E%3C/svg%3E");
+}
+body::after{ /* 掃描線 */
+  content:"";position:fixed;inset:0;z-index:96;pointer-events:none;
+  background:repeating-linear-gradient(0deg,rgba(0,0,0,.20) 0 1px,transparent 1px 3px);
+  mix-blend-mode:multiply;
+}
+.scanbar{
+  position:fixed;left:0;right:0;height:140px;z-index:97;pointer-events:none;
+  background:linear-gradient(180deg,transparent,rgba(255,106,0,.06) 45%,rgba(255,158,74,.10) 50%,rgba(255,106,0,.06) 55%,transparent);
+  animation:scan 8s linear infinite;
+}
+@keyframes scan{from{top:-160px}to{top:100vh}}
+.vignette{
+  position:fixed;inset:0;z-index:95;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 40%,transparent 55%,rgba(0,0,0,.55) 100%);
+}
+/* ── 頁首 ── */
+.topbar{
+  position:relative;z-index:5;
+  display:flex;flex-wrap:wrap;gap:14px;align-items:center;
+  padding:14px 22px 12px;
+  border-bottom:1px solid var(--line);
+  background:linear-gradient(180deg,rgba(20,14,32,.9),rgba(8,6,14,.75));
+}
+.brand{display:flex;align-items:center;gap:14px;min-width:0}
+.nerv-logo{width:52px;height:52px;flex:none;filter:drop-shadow(0 0 8px rgba(255,45,58,.55))}
+.brand h1{
+  font-family:var(--tech);font-weight:900;font-size:clamp(20px,3vw,30px);
+  letter-spacing:.14em;color:var(--orange);
+  text-shadow:0 0 14px rgba(255,106,0,.5);
+  white-space:nowrap;
+}
+.brand h1 .cjk-t{font-family:var(--cjk);font-weight:900;color:var(--ink);font-size:.72em;letter-spacing:.3em;margin-left:.5em}
+.brand p{font-size:11px;color:var(--dim);letter-spacing:.22em;margin-top:3px}
+.glitch{position:relative;display:inline-block}
+.glitch::before,.glitch::after{
+  content:attr(data-text);position:absolute;left:0;top:0;width:100%;overflow:hidden;
+}
+.glitch::before{color:var(--red);clip-path:inset(18% 0  55% 0);animation:gl1 3.7s infinite steps(1)}
+.glitch::after {color:var(--purple-soft);clip-path:inset(62% 0  8% 0);animation:gl2 4.3s infinite steps(1)}
+@keyframes gl1{0%,93%{transform:none;opacity:0}94%{transform:translate(-3px,1px);opacity:.9}96%{transform:translate(2px,-1px);opacity:.7}98%,100%{transform:none;opacity:0}}
+@keyframes gl2{0%,90%{transform:none;opacity:0}91%{transform:translate(3px,-1px);opacity:.8}93%{transform:translate(-2px,1px);opacity:.6}95%,100%{transform:none;opacity:0}}
+.topbar .spacer{flex:1}
+.clocks{display:flex;gap:8px}
+.clock{
+  border:1px solid var(--line);padding:5px 10px;min-width:118px;
+  background:rgba(10,8,18,.7);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px);
+}
+.clock b{display:block;font-size:10px;color:var(--purple-soft);letter-spacing:.2em}
+.clock span{font-size:17px;color:var(--orange-soft);text-shadow:0 0 8px rgba(255,106,0,.4)}
+.controls{display:flex;align-items:center;gap:10px}
+.live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);letter-spacing:.18em}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:blink 1.6s infinite}
+@keyframes blink{0%,60%{opacity:1}61%,100%{opacity:.25}}
+#btnRefresh{
+  font-family:var(--tech);font-weight:700;font-size:12px;letter-spacing:.18em;
+  color:var(--orange);background:transparent;border:1px solid var(--orange);
+  padding:8px 16px;cursor:pointer;
+  clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
+  transition:.15s;
+}
+#btnRefresh:hover{background:var(--orange);color:#120600;box-shadow:0 0 18px rgba(255,106,0,.6)}
+/* ── 狀態列 ── */
+#statusStrip{
+  position:relative;z-index:5;
+  display:flex;flex-wrap:wrap;gap:10px 26px;align-items:center;
+  padding:9px 22px;font-size:13px;letter-spacing:.08em;
+  border-bottom:1px solid rgba(138,43,226,.35);
+  background:rgba(12,9,22,.85);
+  color:var(--dim);
+}
+#statusStrip .st-main{font-family:var(--cjk);font-weight:700}
+#statusStrip.ok   .st-main{color:var(--green)}
+#statusStrip.warn .st-main{color:var(--amber);animation:blink 1.2s infinite}
+#statusStrip.crit .st-main{color:var(--red);animation:blink .7s infinite}
+#statusStrip .atbar{display:flex;align-items:center;gap:8px}
+#statusStrip .atbar .tube{width:150px;height:8px;border:1px solid var(--line);position:relative;overflow:hidden}
+#statusStrip .atbar .tube i{position:absolute;inset:0;right:auto;background:linear-gradient(90deg,var(--purple),var(--orange));transition:width .6s}
+/* ── 卡片棋盤 ── */
+main{position:relative;z-index:5;padding:18px 22px 8px;display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(330px,1fr))}
+.card{position:relative;padding:1px;background:linear-gradient(160deg,var(--line),rgba(138,43,226,.4) 60%,var(--line));clip-path:polygon(0 16px,16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%)}
+.card-in{
+  position:relative;height:100%;
+  background:linear-gradient(170deg,var(--panel2),var(--panel));
+  clip-path:polygon(0 15px,15px 0,100% 0,100% calc(100% - 15px),calc(100% - 15px) 100%,0 100%);
+  padding:14px 16px 12px;overflow:hidden;
+}
+.card-in::before{ /* 六角浮水印 */
+  content:"";position:absolute;right:-30px;bottom:-34px;width:150px;height:150px;opacity:.10;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cpath d='M50 4L94 27v46L50 96 6 73V27z' fill='none' stroke='%23ff6a00' stroke-width='3'/%3E%3Cpath d='M50 20L80 35v30L50 80 20 65V35z' fill='none' stroke='%238a2be2' stroke-width='3'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.card-head{display:flex;align-items:center;gap:8px;font-size:10px;letter-spacing:.18em;margin-bottom:10px}
+.chip{padding:3px 8px;border:1px solid}
+.chip.magi{color:var(--purple-soft);border-color:rgba(176,124,255,.5);background:rgba(138,43,226,.10)}
+.chip.mark{color:var(--dim);border-color:rgba(143,138,158,.4)}
+.chip.sess{margin-left:auto;color:var(--orange-soft);border-color:var(--line)}
+.chip.sess.night{color:#9ecbff;border-color:rgba(120,170,255,.55);background:rgba(60,110,255,.10)}
+.card.alarm5 .card-in{box-shadow:inset 0 0 40px rgba(255,179,0,.14)}
+.card.alarm8 .card-in{box-shadow:inset 0 0 60px rgba(255,45,58,.22);animation:alarmPulse 1s infinite}
+@keyframes alarmPulse{0%,100%{box-shadow:inset 0 0 40px rgba(255,45,58,.15)}50%{box-shadow:inset 0 0 80px rgba(255,45,58,.35)}}
+.names h2{font-family:var(--cjk);font-weight:900;font-size:21px;letter-spacing:.06em;color:var(--ink)}
+.names p{font-family:var(--tech);font-size:10px;letter-spacing:.24em;color:var(--dim);margin:3px 0 12px}
+.quote{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.price{font-family:var(--tech);font-weight:900;font-size:34px;color:var(--ink);text-shadow:0 0 16px rgba(232,226,217,.15)}
+.chg{font-size:16px}
+.up{color:var(--green)}.down{color:var(--red)}
+.pctline{display:flex;align-items:center;gap:12px;margin:8px 0 10px}
+.pct{font-family:var(--tech);font-weight:700;font-size:22px;padding:2px 10px}
+.pct.up{color:var(--green);border:1px solid rgba(61,255,154,.4);background:rgba(61,255,154,.07)}
+.pct.down{color:var(--red);border:1px solid rgba(255,45,58,.45);background:rgba(255,45,58,.08)}
+.alarm-tag{font-family:var(--cjk);font-weight:900;font-size:12px;letter-spacing:.2em;color:#120600;background:var(--amber);padding:3px 8px;animation:blink 1s infinite}
+.alarm-tag.crit{background:var(--red);color:#fff}
+canvas.spark{width:100%;height:92px;display:block;border:1px solid rgba(255,106,0,.18);background:rgba(5,4,10,.6)}
+.meta-row{display:flex;justify-content:space-between;gap:10px;font-size:11px;color:var(--dim);margin-top:8px;flex-wrap:wrap}
+.meta-row b{color:var(--purple-soft);font-weight:400}
+.card-foot{display:flex;justify-content:space-between;align-items:center;margin-top:9px;padding-top:8px;border-top:1px dashed rgba(255,106,0,.22);font-size:11px}
+.vote{letter-spacing:.1em}
+.vote.ok{color:var(--green)}.vote.no{color:var(--red)}.vote.veto{color:var(--red);animation:blink .8s infinite;font-weight:700}
+.updated{color:var(--dim)}
+.card.err .price{color:var(--dim);font-size:22px}
+.card.err .err-msg{color:var(--red);font-size:12px;margin-top:6px}
+/* ── 警告覆蓋層 ── */
+#alertOverlay{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;background:rgba(4,3,8,.82);backdrop-filter:blur(2px)}
+#alertOverlay.hidden{display:none}
+.stripe{
+  width:100%;height:26px;flex:none;
+  background:repeating-linear-gradient(45deg,var(--amber) 0 26px,#151018 26px 52px);
+  background-size:200% 100%;
+  animation:stripeMove 1.2s linear infinite;
+  border-block:1px solid rgba(0,0,0,.6);
+}
+@keyframes stripeMove{from{background-position:0 0}to{background-position:73.5px 0}}
+#alertOverlay.critical .stripe{background:repeating-linear-gradient(45deg,var(--red) 0 26px,#180608 26px 52px);background-size:200% 100%;animation-duration:.6s}
+.alertCore{
+  position:relative;text-align:center;padding:38px 46px;margin:26px 16px;max-width:860px;
+  background:rgba(10,7,16,.92);border:2px solid var(--amber);
+  clip-path:polygon(0 26px,26px 0,100% 0,100% calc(100% - 26px),calc(100% - 26px) 100%,0 100%);
+  box-shadow:0 0 60px rgba(255,179,0,.25),inset 0 0 60px rgba(255,179,0,.06);
+}
+#alertOverlay.critical .alertCore{border-color:var(--red);box-shadow:0 0 90px rgba(255,45,58,.4),inset 0 0 80px rgba(255,45,58,.10);animation:coreShake .5s infinite}
+@keyframes coreShake{0%,100%{transform:translate(0,0)}25%{transform:translate(-2px,1px)}50%{transform:translate(2px,-1px)}75%{transform:translate(-1px,-2px)}}
+.alertHex{position:absolute;inset:-70px;z-index:-1;opacity:.5;pointer-events:none;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 200'%3E%3Cpath d='M100 10L190 55v90L100 190 10 145V55z' fill='none' stroke='%23ffb300' stroke-width='1.4'/%3E%3Cpath d='M100 34L168 68v64l-68 34-68-34V68z' fill='none' stroke='%23ff6a00' stroke-width='1.2'/%3E%3C/svg%3E") center/contain no-repeat;
+  animation:hexSpin 14s linear infinite;
+}
+#alertOverlay.critical .alertHex{filter:hue-rotate(-25deg) saturate(1.4)}
+@keyframes hexSpin{from{transform:rotate(0) scale(1)}50%{transform:rotate(180deg) scale(1.06)}to{transform:rotate(360deg) scale(1)}}
+.alertTag{font-family:var(--tech);font-weight:700;font-size:12px;letter-spacing:.5em;color:var(--amber);margin-bottom:14px}
+#alertOverlay.critical .alertTag{color:var(--red)}
+.alertTitle{
+  font-family:var(--cjk);font-weight:900;font-size:clamp(44px,9vw,96px);line-height:1.12;
+  color:var(--amber);letter-spacing:.08em;
+  text-shadow:0 0 26px rgba(255,179,0,.55),3px 3px 0 rgba(196,14,30,.55);
+  animation:titleBlink 1s steps(1) infinite;
+}
+#alertOverlay.critical .alertTitle{color:var(--red);text-shadow:0 0 34px rgba(255,45,58,.7),3px 3px 0 rgba(90,0,10,.8);animation-duration:.55s}
+@keyframes titleBlink{0%,70%{opacity:1}71%,100%{opacity:.55}}
+.alertSub{font-family:var(--tech);font-weight:700;font-size:clamp(13px,2.4vw,20px);letter-spacing:.42em;color:var(--ink);margin-top:14px}
+.alertList{margin-top:20px;font-size:14px;color:var(--dim);line-height:1.9}
+.alertList b{color:var(--ink);font-weight:400}
+.alertList .neg{color:var(--red)}
+#alertClose{
+  margin-top:26px;font-family:var(--cjk);font-weight:700;font-size:13px;letter-spacing:.3em;
+  color:var(--ink);background:transparent;border:1px solid var(--ink);padding:10px 26px;cursor:pointer;transition:.15s;
+}
+#alertClose:hover{background:var(--ink);color:#0a0710}
+.alertHint{margin-top:10px;font-size:10px;color:var(--dim);letter-spacing:.2em}
+/* ── 頁尾 ── */
+footer{
+  position:relative;z-index:5;margin-top:14px;padding:16px 22px 26px;
+  border-top:1px solid var(--line);
+  display:flex;flex-wrap:wrap;gap:8px 30px;justify-content:space-between;
+  font-size:11px;color:var(--dim);letter-spacing:.12em;
+}
+footer .motto{font-family:var(--tech);color:var(--purple-soft);letter-spacing:.2em}
+footer .legend b{color:var(--amber);font-weight:400}
+footer .legend b.crit{color:var(--red)}
+@media (min-width:761px){footer{padding-right:272px}}
+/* ── 右下角 NERV CAM 隨機 GIF ── */
+.gifbox{
+  position:fixed;right:16px;bottom:16px;z-index:105;width:236px;cursor:pointer;
+  background:rgba(10,7,16,.92);border:1px solid var(--orange);
+  clip-path:polygon(0 12px,12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%);
+  box-shadow:0 0 26px rgba(255,106,0,.28);
+}
+.gifhead{
+  display:flex;align-items:center;gap:7px;padding:5px 9px;
+  font-family:var(--tech);font-weight:700;font-size:9px;letter-spacing:.22em;color:var(--orange);
+  border-bottom:1px solid var(--line);background:rgba(255,106,0,.09);
+}
+.gifhead .dot{width:7px;height:7px;border-radius:50%;background:var(--red);box-shadow:0 0 9px var(--red);animation:blink 1.1s infinite;flex:none}
+.gifhead .rnd{margin-left:auto;color:var(--purple-soft);letter-spacing:.14em}
+.gifwrap{
+  height:172px;display:flex;align-items:center;justify-content:center;overflow:hidden;
+  background:#05040a;transition:opacity .24s,transform .24s,filter .24s;
+}
+.gifwrap img{max-width:100%;max-height:100%;display:block}
+.gifbox.swap .gifwrap{opacity:0;transform:translateX(8px) skewX(-5deg);filter:brightness(3) saturate(0)}
+.giffoot{
+  padding:4px 9px;border-top:1px dashed rgba(255,106,0,.28);
+  font-size:9px;letter-spacing:.13em;color:var(--dim);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+}
+.gifbox:hover{border-color:var(--orange-soft);box-shadow:0 0 34px rgba(255,106,0,.45)}
+@media (max-width:760px){.gifbox{width:158px;right:10px;bottom:10px}.gifwrap{height:112px}}
+/* ── 緊急撤離全頁 shakes ── */
+body.critical main{animation:pageShake 2.4s infinite}
+@keyframes pageShake{0%,88%,100%{transform:none}90%{transform:translate(-2px,1px)}92%{transform:translate(2px,-1px)}94%{transform:translate(-1px,2px)}96%{transform:translate(1px,-2px)}}
+body.critical #statusStrip{background:rgba(60,6,12,.5)}
+/* ── RWD ── */
+@media (max-width:760px){
+  .clocks{display:none}
+  main{padding:14px 12px}
+  .topbar{padding:12px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation-duration:.01s !important;animation-iteration-count:1 !important}
+}
+</style>
+</head>
+<body>
+<div class="scanbar"></div>
+<div class="vignette"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="nerv-logo" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M50 3L93 26.5v47L50 97 7 73.5v-47z" fill="#0d0714" stroke="#ff2d3a" stroke-width="4"/>
+      <path d="M50 20L78 35v30L50 80 22 65V35z" fill="none" stroke="#ff2d3a" stroke-width="2.5" opacity=".7"/>
+      <text x="50" y="57" text-anchor="middle" font-family="Orbitron,sans-serif" font-weight="900" font-size="20" fill="#ff2d3a">NERV</text>
+    </svg>
+    <div>
+      <h1><span class="glitch" data-text="EVA·STOCK">EVA·STOCK</span><span class="cjk-t">看盤終端</span></h1>
+      <p>NERV MARKET WATCH ／ 台指期夜盤 ・ 台積電ADR ・ 費城半導體 ・ NVIDIA</p>
+    </div>
+  </div>
+  <div class="spacer"></div>
+  <div class="clocks">
+    <div class="clock"><b>TAIPEI 台北</b><span id="ckTpe">--:--:--</span></div>
+    <div class="clock"><b>NEW YORK 紐約</b><span id="ckNy">--:--:--</span></div>
+    <div class="clock"><b>LOCAL 在場</b><span id="ckLocal">--:--:--</span></div>
+  </div>
+  <div class="controls">
+    <span class="live"><i></i>LIVE</span>
+    <button id="btnRefresh" title="快捷鍵 R">UPDATE ⟳</button>
+  </div>
+</header>
+
+<div id="statusStrip" class="ok">
+  <span class="st-main" id="stMain">狀態：起動中…</span>
+  <span class="atbar">AT FIELD <span class="tube"><i id="atFill" style="width:100%"></i></span> <span id="atPct">100%</span></span>
+  <span id="stCountdown"></span>
+  <span>SRC：TAIFEX ・ YAHOO</span>
+</div>
+
+<main id="grid"></main>
+
+<div id="alertOverlay" class="hidden">
+  <div class="stripe"></div>
+  <div class="alertCore">
+    <div class="alertHex"></div>
+    <div class="alertTag" id="alertTag">NERV WARNING SYSTEM</div>
+    <div class="alertTitle" id="alertTitle">使徒、突襲來！</div>
+    <div class="alertSub" id="alertSub">ANGEL ATTACK DETECTED</div>
+    <div class="alertList" id="alertList"></div>
+    <button id="alertClose">確認警戒 ・ 關閉</button>
+    <div class="alertHint">ESC 关闭 ・ 跌幅回到警戒线内自动解除</div>
+  </div>
+  <div class="stripe"></div>
+</div>
+
+<footer>
+  <span class="motto">GOD'S IN HIS HEAVEN. ALL'S RIGHT WITH THE WORLD.</span>
+  <span class="legend">警戒線：任一標的 <b>跌 ≥ 5% → 使徒突襲來</b> ／ <b class="crit">跌 ≥ 8% → 緊急撤離</b></span>
+  <span>資料：期交所 quotesApi ・ Yahoo Finance（CORS proxy 容錯）｜每 30 秒自動更新｜R 鍵手动更新</span>
+</footer>
+
+<div class="gifbox" id="gifBox" title="NERV CAM ・ 點擊隨機換clip">
+  <div class="gifhead"><span class="dot"></span>NERV CAM<span class="rnd">RANDOM PLAY</span></div>
+  <div class="gifwrap"><img id="gifImg" alt="EVANGELION CLIP"></div>
+  <div class="giffoot" id="gifFoot">CLIP -/3 ・ 載入中…</div>
+</div>
+<script>
+'use strict';
+/* ══════════════ 工具 ══════════════ */
+const $=s=>document.querySelector(s);
+const pad2=n=>String(n).padStart(2,'0');
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmtPrice(v,dec){return (v==null||!isFinite(v))?'--':v.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});}
+function fmtSigned(v,dec){if(v==null||!isFinite(v))return'--';const s=v>=0?'+':'−';return s+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec});}
+function fmtPct(p){return (p==null||!isFinite(p))?'--':(p>=0?'+':'')+p.toFixed(2)+'%';}
+function hms(d){return pad2(d.getHours())+':'+pad2(d.getMinutes())+':'+pad2(d.getSeconds());}
+function fmtInTz(d,tz){try{return new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false}).format(d);}catch(e){return hms(d);}}
+function tzMinutes(tz){try{const p=new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date());let h=0,m=0;for(const x of p){if(x.type==='hour')h=+x.value%24;if(x.type==='minute')m=+x.value;}return h*60+m;}catch(e){return -1;}}
+function tzWeekend(tz){try{const w=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short'}).format(new Date());return w==='Sat'||w==='Sun';}catch(e){return false;}}
+
+/* ══════════════ CORS proxy 容錯鏈（沿用 stock-platform 策略） ══════════════ */
+const PROXIES={
+  direct:null,
+  local:'/proxy?url={URL}',
+  codetabs:'https://api.codetabs.com/v1/proxy/?quest={URL}',
+  allorigins:'https://api.allorigins.win/raw?url={URL}',
+  alloriginsJson:'https://api.allorigins.win/get?url={URL}',
+  corsproxy:'https://corsproxy.io/?url={URL}',
+};
+const LOCAL_OK=(location.protocol==='http:'||location.protocol==='https:')&&(location.hostname==='127.0.0.1'||location.hostname==='localhost');
+const TRY_ORDER=['direct',...(LOCAL_OK?['local']:[]),'codetabs','allorigins','alloriginsJson','corsproxy'];
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function proxyFetch(target,prefer,budget){
+  budget=budget||7000;
+  const order=[...new Set([...(LOCAL_OK?['local']:[]),...(prefer||[]),...TRY_ORDER])];
+  let lastErr=null;
+  for(const name of order){
+    const tpl=PROXIES[name];
+    const url=tpl?tpl.replace('{URL}',encodeURIComponent(target)):target;
+    const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),budget);
+    try{
+      const r=await fetch(url,{signal:ctrl.signal,cache:'no-store'});
+      clearTimeout(tm);
+      if(!r.ok)throw new Error('HTTP '+r.status);
+      let body=await r.text();
+      if(name==='alloriginsJson'){try{body=JSON.parse(body).contents||body;}catch(e){}}
+      if(!body||body.length<8)throw new Error('空回應');
+      return body;
+    }catch(e){clearTimeout(tm);lastErr=e;}
+  }
+  throw lastErr||new Error('所有 proxy 端點皆失敗');
+}
+
+/* ══════════════ 標的定義 ══════════════ */
+const CARDS=[
+  {id:'tx',  mark:'01',magi:'MELCHIOR-1', name:'台指期 夜盤',   en:'TX FUTURES · NIGHT SESSION · TAIFEX',        dec:0,src:'taifex'},
+  {id:'tsm', mark:'02',magi:'BALTHASAR-2',name:'台積電 ADR',    en:'TAIWAN SEMICONDUCTOR · NYSE : TSM',           dec:2,src:'yahoo',sym:'TSM'},
+  {id:'sox', mark:'03',magi:'CASPER-3',   name:'費城半導體指數',en:'PHLX SEMICONDUCTOR INDEX · ^SOX',            dec:2,src:'yahoo',sym:'^SOX'},
+  {id:'nvda',mark:'04',magi:'NERV CENTRAL',name:'NVIDIA',      en:'NVIDIA CORP · NASDAQ : NVDA',                  dec:2,src:'yahoo',sym:'NVDA'},
+];
+const state={};
+
+/* ══════════════ 期交所（台指期 日盤/夜盤） ══════════════ */
+async function fetchTaifex(objId){
+  const url='https://www.taifex.com.tw/cht/quotesApi/getQuotes?objId='+objId;
+  const txt=await proxyFetch(url,['direct','codetabs','allorigins','alloriginsJson','corsproxy'],7000);
+  const arr=JSON.parse(txt);
+  if(!Array.isArray(arr))throw new Error('期交所格式異常');
+  return arr;
+}
+const pickTx=list=>list.find(r=>String(r.contractName||'').trim().startsWith('臺股期貨')&&/^TX/i.test(String(r.contract||'')));
+const numify=s=>parseFloat(String(s).replace(/,/g,''));
+async function fetchTaifexRetry(objId){
+  try{return await fetchTaifex(objId);}
+  catch(e){await sleep(900);return await fetchTaifex(objId);}
+}
+function txSessionLabel(){
+  const t=tzMinutes('Asia/Taipei');
+  if(t<0)return['夜盤','night'];
+  if(t>=15*60||t<5*60)return['夜盤','night'];
+  if(t>=8*60+45&&t<15*60)return['日盤','day'];
+  return['休息','rest'];
+}
+function txFromNightDay(night,day){
+  const n=pickTx(night),d=(day||[]).length?pickTx(day):null;
+  if(!n)throw new Error('夜盤無臺股期貨報價');
+  const price=numify(n.price),up=numify(n.updown);
+  const prev=price-up;
+  const dayPrice=d?numify(d.price):null;
+  return{
+    ok:true,price,up,prev,
+    pct:(prev>0)?up/prev*100:null,
+    vol:n.ttlvol||'--',contract:n.contract||'',
+    dayClose:(dayPrice!=null&&isFinite(dayPrice))?dayPrice:null,
+    nightVsDay:(dayPrice!=null&&isFinite(dayPrice)&&isFinite(price))?price-dayPrice:null,
+    session:txSessionLabel(),
+  };
+}
+async function loadTx(){
+  const night=await fetchTaifexRetry(12);
+  await sleep(450);
+  const day=await fetchTaifexRetry(2);
+  return txFromNightDay(night,day);
+}
+
+/* ══════════════ 本地聚合端點（_serve.cjs 的 /quote，一次抓齊全部來源） ══════════════ */
+async function loadQuoteBundle(){
+  const ctrl=new AbortController();const tm=setTimeout(()=>ctrl.abort(),15000);
+  try{
+    const r=await fetch('/quote',{signal:ctrl.signal,cache:'no-store'});
+    clearTimeout(tm);
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    if(!j||typeof j!=='object')throw new Error('聚合回應格式異常');
+    return j;
+  }catch(e){clearTimeout(tm);throw e;}
+}
+function bundleToStates(bundle){
+  const res={};
+  try{
+    const night=JSON.parse(bundle.taifex12||'null')||[];
+    const day=bundle.taifex2?JSON.parse(bundle.taifex2):[];
+    res.tx=txFromNightDay(night,Array.isArray(day)?day:[]);
+    pushTxHist(res.tx.price);
+  }catch(e){res.tx={ok:false,err:'TAIFEX：'+((e&&e.message)||e)};}
+  for(const[id,key]of[['tsm','TSM'],['sox','SOX'],['nvda','NVDA']]){
+    try{
+      const j=JSON.parse(bundle[key]||'null');
+      const r0=j&&j.chart&&j.chart.result&&j.chart.result[0];
+      if(!r0||!r0.meta||r0.meta.regularMarketPrice==null)
+        throw new Error((j&&j.chart&&j.chart.error&&j.chart.error.description)||'無行情');
+      res[id]=parseYahoo(r0);
+    }catch(e){res[id]={ok:false,err:'YAHOO '+key+'：'+((e&&e.message)||e)};}
+  }
+  return res;
+}
+
+/* ══════════════ Yahoo（TSM / ^SOX / NVDA） ══════════════ */
+async function loadYahoo(sym){
+  const q=`interval=5m&range=1d&includePrePost=false`;
+  const b1=`https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?${q}`;
+  const b2=`https://query2.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?${q}`;
+  const cands=[
+    {url:b1,prefer:'direct',budget:12000},
+    {url:b2,prefer:'direct',budget:12000},
+    {url:b1,prefer:'direct',budget:12000},
+    {url:b1,prefer:'codetabs',budget:8000},
+    {url:b1,prefer:'allorigins',budget:8000},
+    {url:b1,prefer:'alloriginsJson',budget:8000},
+    {url:b1,prefer:'corsproxy',budget:8000},
+    {url:b2,prefer:'codetabs',budget:8000},
+  ];
+  let lastErr;
+  for(const c of cands){
+    try{
+      const txt=await proxyFetch(c.url,[c.prefer],c.budget);
+      const j=JSON.parse(txt);
+      const r=j&&j.chart&&j.chart.result&&j.chart.result[0];
+      if(r&&r.meta&&r.meta.regularMarketPrice!=null)return parseYahoo(r);
+      lastErr=new Error((j&&j.chart&&j.chart.error&&j.chart.error.description)||'無行情');
+    }catch(e){lastErr=e;}
+  }
+  throw lastErr||new Error('YAHOO 無訊號');
+}
+function parseYahoo(r){
+  const m=r.meta;
+  const price=m.regularMarketPrice;
+  const prev=(m.chartPreviousClose!=null)?m.chartPreviousClose:(m.previousClose!=null?m.previousClose:null);
+  const chg=(prev!=null)?price-prev:null;
+  const pct=(prev!=null&&prev!==0)?chg/prev*100:null;
+  const ts=r.timestamp||[];
+  const closes=(r.indicators&&r.indicators.quote&&r.indicators.quote[0]&&r.indicators.quote[0].close)||[];
+  const series=[];
+  for(let i=0;i<ts.length;i++){const c=closes[i];if(c!=null&&isFinite(c))series.push({t:ts[i]*1000,p:c});}
+  let sess=['盤休','off'];
+  const nowS=Date.now()/1000,ctp=m.currentTradingPeriod||{};
+  if(ctp.regular&&nowS>=ctp.regular.start&&nowS<ctp.regular.end)sess=['正常盤','day'];
+  else if(ctp.pre&&nowS>=ctp.pre.start&&nowS<ctp.pre.end)sess=['盤前','pre'];
+  else if(ctp.post&&nowS>=ctp.post.start&&nowS<ctp.post.end)sess=['盤後','post'];
+  else if(tzWeekend(m.exchangeTimezoneName||'America/New_York'))sess=['休市','off'];
+  return{
+    ok:true,price,prev,chg,pct,series,
+    currency:m.currency||'USD',
+    timeStr:fmtInTz(new Date((m.regularMarketTime||0)*1000),m.exchangeTimezoneName||'America/New_York'),
+    tzName:m.exchangeTimezoneName||'',
+    session:sess,
+  };
+}
+
+/* ══════════════ 夜盤走勢累積（localStorage 取樣） ══════════════ */
+const TX_HIST_KEY='eva.stock.tx.hist.v1';
+let txHist=[];
+try{txHist=JSON.parse(localStorage.getItem(TX_HIST_KEY)||'[]').filter(h=>h&&isFinite(h.t)&&isFinite(h.p)&&Date.now()-h.t<36*3600e3);}catch(e){}
+function pushTxHist(p){
+  const last=txHist[txHist.length-1];
+  if(!last||Math.abs(last.p-p)>0.01||Date.now()-last.t>20e3){
+    txHist.push({t:Date.now(),p});
+    if(txHist.length>400)txHist=txHist.slice(-400);
+    try{localStorage.setItem(TX_HIST_KEY,JSON.stringify(txHist));}catch(e){}
+  }
+}
+/* ══════════════ 走勢圖（EVA 風格 canvas） ══════════════ */
+function drawSpark(cv,pts,opt){
+  opt=opt||{};
+  if(!cv)return;
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth||320,h=cv.clientHeight||92;
+  cv.width=Math.max(1,Math.round(w*dpr));cv.height=Math.max(1,Math.round(h*dpr));
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,w,h);
+  g.strokeStyle='rgba(255,106,0,.10)';g.lineWidth=1;
+  for(let i=1;i<4;i++){const y=h*i/4;g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+  for(let i=1;i<6;i++){const x=w*i/6;g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke();}
+  if(!pts||pts.length<2){
+    if(opt.baseline!=null&&isFinite(opt.baseline)){
+      g.strokeStyle='rgba(232,226,217,.30)';g.setLineDash([4,4]);
+      g.beginPath();g.moveTo(0,h/2);g.lineTo(w,h/2);g.stroke();g.setLineDash([]);
+    }
+    g.fillStyle='rgba(143,138,158,.85)';g.font='11px "Share Tech Mono","Noto Sans TC",monospace';g.textAlign='center';
+    g.fillText(opt.emptyText||'SIGNAL COLLECTING…',w/2,h/2+4);
+    return;
+  }
+  const ps=pts.map(p=>p.p);
+  let lo=Math.min.apply(null,ps),hi=Math.max.apply(null,ps);
+  if(opt.baseline!=null&&isFinite(opt.baseline)){lo=Math.min(lo,opt.baseline);hi=Math.max(hi,opt.baseline);}
+  if(hi-lo<1e-9){hi+=1;lo-=1;}
+  const padY=9;
+  const X=i=>4+(w-8)*i/(pts.length-1);
+  const Y=p=>padY+(h-2*padY)*(1-(p-lo)/(hi-lo));
+  const upTrend=pts[pts.length-1].p>=pts[0].p;
+  const col=opt.forceColor||(upTrend?'#3dff9a':'#ff2d3a');
+  if(opt.baseline!=null&&isFinite(opt.baseline)){
+    g.strokeStyle='rgba(232,226,217,.35)';g.setLineDash([4,4]);
+    g.beginPath();g.moveTo(0,Y(opt.baseline));g.lineTo(w,Y(opt.baseline));g.stroke();g.setLineDash([]);
+  }
+  const grad=g.createLinearGradient(0,0,0,h);
+  grad.addColorStop(0,upTrend?'rgba(61,255,154,.20)':'rgba(255,45,58,.20)');
+  grad.addColorStop(1,'rgba(0,0,0,0)');
+  g.beginPath();g.moveTo(X(0),Y(pts[0].p));
+  for(let i=1;i<pts.length;i++)g.lineTo(X(i),Y(pts[i].p));
+  g.lineTo(X(pts.length-1),h);g.lineTo(X(0),h);g.closePath();
+  g.fillStyle=grad;g.fill();
+  g.beginPath();g.moveTo(X(0),Y(pts[0].p));
+  for(let i=1;i<pts.length;i++)g.lineTo(X(i),Y(pts[i].p));
+  g.strokeStyle=col;g.lineWidth=1.6;g.shadowColor=col;g.shadowBlur=6;g.stroke();g.shadowBlur=0;
+  const lx=X(pts.length-1),ly=Y(pts[pts.length-1].p);
+  g.fillStyle=col;g.beginPath();g.arc(lx,ly,2.6,0,7);g.fill();
+  g.font='10px "Share Tech Mono",monospace';g.fillStyle='rgba(143,138,158,.9)';g.textAlign='left';
+  g.fillText('H '+fmtPrice(hi,2),6,12);
+  g.fillText('L '+fmtPrice(lo,2),6,h-5);
+}
+
+/* ══════════════ 卡片 DOM ══════════════ */
+function buildCards(){
+  $('#grid').innerHTML=CARDS.map(c=>`
+  <article class="card" id="card-${c.id}">
+    <div class="card-in">
+      <div class="card-head">
+        <span class="chip magi">MAGI ${c.magi}</span>
+        <span class="chip mark">MARK.${c.mark}</span>
+        <span class="chip sess" id="sess-${c.id}" style="display:none">--</span>
+      </div>
+      <div class="names"><h2>${c.name}</h2><p>${c.en}</p></div>
+      <div class="quote">
+        <span class="price" id="price-${c.id}">--</span>
+        <span class="chg" id="chg-${c.id}"></span>
+      </div>
+      <div class="pctline">
+        <span class="pct" id="pct-${c.id}">--.--%</span>
+        <span class="alarm-tag" id="alarm-${c.id}" style="display:none">警戒</span>
+      </div>
+      <canvas class="spark" id="spark-${c.id}"></canvas>
+      <div class="meta-row" id="meta-${c.id}"></div>
+      <div class="card-foot">
+        <span class="vote" id="vote-${c.id}">MAGI 決議：--</span>
+        <span class="updated" id="upd-${c.id}">更新 --:--:--</span>
+      </div>
+    </div>
+  </article>`).join('');
+}
+function renderCard(cfg,d){
+  const el=$('#card-'+cfg.id);
+  el.classList.remove('alarm5','alarm8','err');
+  const dec=cfg.dec,sessEl=$('#sess-'+cfg.id);
+  if(!d.ok){
+    el.classList.add('err');
+    $('#price-'+cfg.id).textContent='NO SIGNAL';
+    $('#chg-'+cfg.id).textContent='';
+    const pe=$('#pct-'+cfg.id);pe.textContent='--';pe.className='pct';
+    $('#alarm-'+cfg.id).style.display='none';
+    sessEl.style.display='none';
+    $('#meta-'+cfg.id).innerHTML=`<span style="color:var(--red)">⚠ ${esc(d.err)}</span><span>下輪自動重試…</span>`;
+    const v=$('#vote-'+cfg.id);v.textContent='MAGI 決議：通信遮斷';v.className='vote';
+    $('#upd-'+cfg.id).textContent='更新 '+hms(new Date());
+    drawSpark($('#spark-'+cfg.id),[],{emptyText:'NO SIGNAL ・ 等待連線'});
+    return;
+  }
+  $('#price-'+cfg.id).textContent=fmtPrice(d.price,dec);
+  const chgEl=$('#chg-'+cfg.id);
+  if(cfg.src==='taifex'){
+    chgEl.textContent=fmtSigned(d.up,0)+' 點';
+    chgEl.className='chg '+(d.up>=0?'up':'down');
+  }else{
+    chgEl.textContent=fmtSigned(d.chg,dec)+' '+d.currency;
+    chgEl.className='chg '+(d.chg>=0?'up':'down');
+  }
+  const pe=$('#pct-'+cfg.id);
+  pe.textContent=fmtPct(d.pct);
+  pe.className='pct '+(d.pct>=0?'up':'down');
+  const alarm=$('#alarm-'+cfg.id);
+  if(d.pct!=null&&d.pct<=-8){alarm.style.display='';alarm.textContent='緊急撤離線';alarm.className='alarm-tag crit';el.classList.add('alarm5','alarm8');}
+  else if(d.pct!=null&&d.pct<=-5){alarm.style.display='';alarm.textContent='使徒警戒';alarm.className='alarm-tag';el.classList.add('alarm5');}
+  else alarm.style.display='none';
+  sessEl.style.display='';
+  sessEl.textContent=d.session[0];
+  sessEl.className='chip sess'+(d.session[1]==='night'?' night':'');
+  if(cfg.src==='taifex'){
+    $('#meta-'+cfg.id).innerHTML=
+      `<span>近月 <b>${esc(d.contract)}</b> ・ 量 <b>${esc(d.vol)}</b></span>`+
+      `<span>日盤收盤 <b>${fmtPrice(d.dayClose,0)}</b>`+
+      (d.nightVsDay!=null?` ・ 夜vs日 <b style="color:${d.nightVsDay>=0?'var(--green)':'var(--red)'}">${fmtSigned(d.nightVsDay,0)}</b>`:'')+`</span>`;
+  }else{
+    $('#meta-'+cfg.id).innerHTML=
+      `<span><b>${esc(d.currency)}</b> ・ 行情時間 <b>${esc(d.timeStr)}</b>（${esc(d.tzName)}）</span>`+
+      `<span>基準：前收 ${fmtPrice(d.prev,dec)}</span>`;
+  }
+  const v=$('#vote-'+cfg.id);
+  if(d.pct!=null&&d.pct<=-5){v.textContent='MAGI 決議：全票否決 VETO';v.className='vote veto';}
+  else if(d.pct>=0){v.textContent='MAGI 決議：承認 APPROVE';v.className='vote ok';}
+  else{v.textContent='MAGI 決議：否決 REJECT';v.className='vote no';}
+  $('#upd-'+cfg.id).textContent='更新 '+hms(new Date());
+  const cv=$('#spark-'+cfg.id);
+  if(cfg.src==='taifex'){
+    drawSpark(cv,txHist,{baseline:d.dayClose,emptyText:'夜盤走態累積中…（每 30 秒取樣）'});
+  }else{
+    let pts=d.series||[];
+    if(pts.length<2)pts=[{t:0,p:d.prev!=null?d.prev:d.price},{t:1,p:d.price}];
+    drawSpark(cv,pts,{baseline:d.prev});
+  }
+}
+
+/* ══════════════ 警告評估 ══════════════ */
+const REFRESH_MS=30000;
+let alertLevel=0,alertDismissed=false,nextRefreshAt=Date.now()+REFRESH_MS;
+function worstPct(){
+  let w=0,any=false;const list=[];
+  for(const c of CARDS){
+    const d=state[c.id];
+    if(d&&d.ok&&d.pct!=null&&isFinite(d.pct)){any=true;list.push({c,pct:d.pct});if(d.pct<w)w=d.pct;}
+  }
+  return{w,any,list};
+}
+function evaluateAlerts(){
+  const{w,any,list}=worstPct();
+  const level=any?(w<=-8?2:w<=-5?1:0):0;
+  const at=any?clamp(Math.round(100-Math.max(0,-w)*4),15,100):100;
+  $('#atFill').style.width=at+'%';
+  $('#atPct').textContent=at+'%';
+  const strip=$('#statusStrip');
+  strip.classList.remove('ok','warn','crit');
+  if(level===2){strip.classList.add('crit');$('#stMain').textContent='狀態：🚨 緊急撤離 EMERGENCY EVACUATION';}
+  else if(level===1){strip.classList.add('warn');$('#stMain').textContent='狀態：⚠ 使徒突襲來 ANGEL ATTACK';}
+  else{strip.classList.add('ok');$('#stMain').textContent=any?'狀態：通常運行 ALL SYSTEMS NOMINAL':'狀態：待機 STANDBY';}
+  document.body.classList.toggle('critical',level===2);
+  if(level!==alertLevel){alertLevel=level;alertDismissed=false;}
+  const ov=$('#alertOverlay');
+  if(level>0&&!alertDismissed){
+    ov.classList.remove('hidden');
+    ov.classList.toggle('critical',level===2);
+    if(level===2){
+      $('#alertTag').textContent='NERV EMERGENCY SYSTEM';
+      $('#alertTitle').textContent='緊急撤離';
+      $('#alertSub').textContent='EMERGENCY EVACUATION ・ DROP ≥ 8%';
+    }else{
+      $('#alertTag').textContent='NERV WARNING SYSTEM';
+      $('#alertTitle').textContent='使徒、突襲來！';
+      $('#alertSub').textContent='ANGEL ATTACK ・ DROP ≥ 5%';
+    }
+    const hits=list.filter(x=>x.pct<=-5).sort((a,b)=>a.pct-b.pct);
+    $('#alertList').innerHTML=hits.length
+      ?hits.map(x=>`<b>${esc(x.c.name)}</b> <span class="neg">${fmtPct(x.pct)}</span>`).join(' ｜ ')
+      :'--';
+  }else{
+    ov.classList.add('hidden');
+  }
+}
+
+/* ══════════════ 時鐘 / 倒數 ══════════════ */
+function tickClocks(){
+  const d=new Date();
+  $('#ckTpe').textContent=fmtInTz(d,'Asia/Taipei');
+  $('#ckNy').textContent=fmtInTz(d,'America/New_York');
+  $('#ckLocal').textContent=hms(d);
+}
+setInterval(tickClocks,1000);
+setInterval(()=>{
+  const left=Math.max(0,Math.ceil((nextRefreshAt-Date.now())/1000));
+  $('#stCountdown').textContent='T-'+pad2(left)+'s';
+},1000);
+
+/* ══════════════ 主迴圈 ══════════════ */
+let refreshing=false;
+async function refreshAll(){
+  if(refreshing)return;refreshing=true;
+  nextRefreshAt=Date.now()+REFRESH_MS;
+  $('#btnRefresh').textContent='SYNCING…';
+  let done=false;
+  if(LOCAL_OK){
+    try{
+      const bundle=await loadQuoteBundle();
+      const res=bundleToStates(bundle);
+      for(const cfg of CARDS){state[cfg.id]=res[cfg.id];renderCard(cfg,state[cfg.id]);}
+      done=true;
+    }catch(e){/* 聚合端點失敗 → 退回逐卡抓取 */}
+  }
+  if(!done){
+    await Promise.allSettled(CARDS.map(async (cfg,i)=>{
+      if(i)await sleep(650*i);
+      try{
+        const d=cfg.src==='taifex'?await loadTx():await loadYahoo(cfg.sym);
+        if(cfg.src==='taifex')pushTxHist(d.price);
+        state[cfg.id]=d;
+      }catch(e){state[cfg.id]={ok:false,err:(e&&e.message)||String(e)};}
+      renderCard(cfg,state[cfg.id]);
+    }));
+  }
+  evaluateAlerts();
+  $('#btnRefresh').textContent='UPDATE ⟳';
+  refreshing=false;
+}
+
+/* ══════════════ 右下角 NERV CAM 隨機播放 ══════════════ */
+const GIFS=[
+  {u:'https://gifdb.com/images/branded/high/neon-genesis-evangelion-unit-01-walking-sun-behind-giqqu4e93unh24bb.gif',n:'UNIT-01 WALKING'},
+  {u:'https://gifdb.com/images/branded/high/neon-genesis-evangelion-cry-about-it-gmk9x6pc5vwichxd.gif',n:'CRY ABOUT IT'},
+  {u:'https://gifdb.com/images/branded/high/neon-genesis-evangelion-1wjc8ya5rt2n8v2r.gif',n:'EVA-01 CLIP'},
+];
+let gifIdx=-1,gifRotTimer=null,gifSwapTimer=null;
+function gifSwitch(){
+  let n;do{n=Math.floor(Math.random()*GIFS.length);}while(GIFS.length>1&&n===gifIdx);
+  gifIdx=n;
+  const box=$('#gifBox');
+  box.classList.add('swap');
+  clearTimeout(gifRotTimer);clearTimeout(gifSwapTimer);
+  gifSwapTimer=setTimeout(()=>{
+    $('#gifImg').src=GIFS[n].u;
+    $('#gifFoot').textContent='CLIP '+(n+1)+'/'+GIFS.length+' ・ '+GIFS[n].n+' ・ 點擊換';
+    box.classList.remove('swap');
+  },260);
+  gifRotTimer=setTimeout(gifSwitch,16000+Math.random()*24000);
+}
+GIFS.forEach(g=>{const im=new Image();im.src=g.u;});
+$('#gifBox').addEventListener('click',gifSwitch);
+
+/* ══════════════ 事件與啟動 ══════════════ */
+$('#btnRefresh').addEventListener('click',()=>refreshAll());
+$('#alertClose').addEventListener('click',()=>{alertDismissed=true;$('#alertOverlay').classList.add('hidden');});
+addEventListener('keydown',e=>{
+  if(e.key==='r'||e.key==='R')refreshAll();
+  if(e.key==='Escape'){alertDismissed=true;$('#alertOverlay').classList.add('hidden');}
+});
+addEventListener('resize',()=>{for(const c of CARDS)if(state[c.id])renderCard(c,state[c.id]);});
+tickClocks();
+buildCards();
+refreshAll();
+gifSwitch();
+setInterval(refreshAll,REFRESH_MS);
+</script>
+</body>
+</html>

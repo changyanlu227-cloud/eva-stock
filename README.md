@@ -1,0 +1,58 @@
+# EVA·STOCK ／ 福音戰士看盤終端
+
+> NERV MARKET WATCH —— 單檔 HTML 看盤工具，監看 **台指期夜盤 ・ 台積電 ADR ・ 費城半導體 ・ NVIDIA**，
+> 福音戰士（EVA）風格介面，跌達警戒線時彈出「使徒、突襲來！」／「緊急撤離」全畫面警告。
+
+![Dashboard](assets/01-dashboard.jpeg)
+
+## 警告系統
+
+| 條件 | 警告 |
+|---|---|
+| 任一站跌幅 ≥ **5%** | 🟡 **使徒、突襲來！**（ANGEL ATTACK）琥珀色覆蓋層 |
+| 任一站跌幅 ≥ **8%** | 🔴 **緊急撤離**（EMERGENCY EVACUATION）紅色閃爍＋全頁震動 |
+
+- Hits 清單依跌幅排序；ESC 或按鈕關閉；跌幅回到警戒線內**自動解除**
+- 每張卡片另有獨立警戒標籤與 MAGI 決議（承認 APPROVE ／ 否決 REJECT ／ 全票否決 VETO）
+- AT FIELD 能量條隨最深跌幅下降
+
+![Alert](assets/02-alert-evacuation.jpeg)
+
+## 看盤內容
+
+| 卡片 | 資料源 | 內容 |
+|---|---|---|
+| 台指期 夜盤 | 期交所 `quotesApi`（objId 12／2） | 夜盤即時價、漲跌點數、近月契約、成交量、**日盤收盤對比・夜vs日差額**、日盤/夜盤時段自動判斷 |
+| 台積電 ADR | Yahoo Finance `TSM` | 即時價、漲跌、前收基準、當日 5 分鐘走勢圖、盤前/正常盤/盤後狀態 |
+| 費城半導體指數 | Yahoo Finance `^SOX` | 同上 |
+| NVIDIA | Yahoo Finance `NVDA` | 同上 |
+
+- 每 **30 秒**自動更新；`R` 鍵手動更新；台北／紐約／在場三時鐘與更新倒數
+- 台指期夜盤走勢圖以 localStorage 每 30 秒取樣累積（含日盤收盤基準線）
+- 右下角 **NERV CAM**：三支 EVA GIF 隨機播放（載入random、16–40 秒自動輪播、點擊手動切換）
+
+![NERV CAM](assets/03-nerv-cam.jpeg)
+
+## 快速開始
+
+```bash
+node _serve.cjs
+# 開啟 http://127.0.0.1:8123/eva-stock.html
+```
+
+`_serve.cjs` 是附帶的本地伺服器：
+
+- `/quote`：伺服器端一次聚合期交所＋Yahoo 全部來源，**徹底繞開瀏覽器 CORS 與 rate limit**（页面優先走這條）
+- `/proxy?url=`：通用反向代理備援
+- 沒開伺服器時，頁面自動退回「直連 → 本地 proxy → codetabs → allorigins → corsproxy」容錯鏈逐卡抓取
+
+## 技術備註
+
+- 單檔 HTML＋ Vanilla JS＋ Canvas，無建置步驟
+- 字型：Orbitron／Share Tech Mono／Noto Sans TC（Google Fonts，離線時回退系統字型）
+- 六角形 AT FIELD 背景、掃描線、glitch 標題皆為 inline SVG／CSS，無外部圖片依賴
+- 支援 RWD 與 `prefers-reduced-motion`
+
+## 免責
+
+資料源為期交所與 Yahoo Finance 公開 API，僅供看盤參考，不是投資建議。

@@ -12,7 +12,8 @@ const QUOTE_SRC = {
 };
 const PORT = process.env.PORT || 8123;
 const HOST = process.env.HOST || '127.0.0.1';
-http.createServer(async (req, res) => {
+const server = http.createServer(async (req, res) => {
+  req.on('error', () => {});
   let p = decodeURIComponent(req.url.split('?')[0]);
   if (p === '/') {
     const def = ['index.html', 'eva-stock.html', 'japanese-garden.html'].find(f => fs.existsSync(path.join(root, f))) || 'japanese-garden.html';
@@ -57,10 +58,21 @@ http.createServer(async (req, res) => {
       if (isNaN(end) || end >= st.size) end = st.size - 1;
       if (start > end) { res.writeHead(416, { 'Content-Range': 'bytes */' + st.size }); res.end(); return; }
       res.writeHead(206, Object.assign(base, { 'Content-Range': 'bytes ' + start + '-' + end + '/' + st.size, 'Content-Length': end - start + 1 }));
-      fs.createReadStream(f, { start, end }).pipe(res);
+      const rs = fs.createReadStream(f, { start, end });
+      rs.on('error', () => res.destroy());
+      res.on('error', () => rs.destroy());
+      rs.pipe(res);
       return;
     }
     res.writeHead(200, Object.assign(base, { 'Content-Length': st.size }));
-    fs.createReadStream(f).pipe(res);
+    const rs0 = fs.createReadStream(f);
+    rs0.on('error', () => res.destroy());
+    res.on('error', () => rs0.destroy());
+    rs0.pipe(res);
   });
-}).listen(PORT, HOST, () => console.log('serving on ' + HOST + ':' + PORT));
+});
+/* 客户端中途断流（video Range abort）会让 res 喷 error；pipe 不转发可写端错误
+   →  uncaught 整包死。全域兜底保命，只记日志不退出。 */
+process.on('uncaughtException', e => console.error('[serve] uncaught:', e && e.message));
+process.on('unhandledRejection', e => console.error('[serve] unhandled:', e && e.message));
+server.listen(PORT, HOST, () => console.log('serving on ' + HOST + ':' + PORT));

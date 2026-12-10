@@ -18,6 +18,16 @@
 
 ![Alert](assets/02-alert-evacuation.jpeg)
 
+## 背景音效
+
+| 市場狀態 | 音效 |
+|---|---|
+| 四檔全綠（全漲） | `001.mp3` 循環 |
+| 任一回紅（任一跌） | `002.mp3` 循環 |
+| （保留） | `003.mp3` 暫不使用 |
+
+- **常駐循環**播放、市場狀態切換時換檔；autoplay 被瀏覽器擋時，首次點擊／按鍵後續播
+
 ## 看盤內容
 
 | 卡片 | 資料源 | 內容 |
@@ -72,6 +82,7 @@ node _serve.cjs
 | Issue | 錯誤 | 狀態 |
 |---|---|---|
 | [#1](https://github.com/changyanlu227-cloud/eva-stock/issues/1) | HF Static Space CORS 容錯鏈全滅、看板卡「起動中…」 | ✅ 已修復（並行 races＋jina） |
+| [#2](https://github.com/changyanlu227-cloud/eva-stock/issues/2) | `_shot.cjs` 無人機 Edge 視窗常駐桌面、garden 頁「自己開」（含 session restore） | ✅ 已修復（自己起的 Edge 自己收） |
 
 ## 免責
 

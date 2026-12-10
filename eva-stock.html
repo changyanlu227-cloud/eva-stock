@@ -701,6 +701,31 @@ function evaluateAlerts(){
   }
 }
 
+/* ══════════════ 背景音效（常駐循環、狀態切換換檔） ══════════════
+   四檔全綠（全漲）→ 001.mp3；任一回紅（任一跌）→ 002.mp3；003.mp3 保留。
+   autoplay 受限瀏覽器：被擋時記 pending，首次 click／keydown 續播。 */
+const SFX_FILES={allUp:'001.mp3',anyDown:'002.mp3'};
+const sfx={key:null,cur:null,pending:false};
+function sfxDir(d){const v=(d.up!=null)?d.up:(d.chg!=null?d.chg:d.pct);return v;}
+function sfxStateKey(){
+  const ds=CARDS.map(c=>state[c.id]).filter(d=>d&&d.ok);
+  if(!ds.length)return null;
+  const downs=ds.filter(d=>sfxDir(d)<0).length;
+  return downs===0?'allUp':'anyDown';
+}
+function sfxSwitch(){
+  const k=sfxStateKey();
+  if(!k||k===sfx.key)return;
+  sfx.key=k;
+  if(sfx.cur){try{sfx.cur.pause();sfx.cur.src='';}catch(e){}sfx.cur=null;}
+  const a=new Audio(SFX_FILES[k]);
+  a.loop=true;a.volume=.45;sfx.cur=a;
+  a.play().catch(()=>{sfx.pending=true;});
+}
+['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{
+  if(sfx.pending&&sfx.cur){sfx.pending=false;sfx.cur.play().catch(()=>{});}
+},{once:true}));
+
 /* ══════════════ 時鐘 / 倒數 ══════════════ */
 function tickClocks(){
   const d=new Date();
@@ -739,6 +764,7 @@ async function refreshAll(){
     }));
   }
   evaluateAlerts();
+  sfxSwitch();
   $('#btnRefresh').textContent='UPDATE ⟳';
   refreshing=false;
 }

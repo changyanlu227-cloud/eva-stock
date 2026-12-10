@@ -41,12 +41,26 @@ http.createServer(async (req, res) => {
       .catch(e => { res.writeHead(502, { 'Access-Control-Allow-Origin': '*' }); res.end('proxy err: ' + e.message); });
     return;
   }
+  const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json; charset=utf-8', '.mp3': 'audio/mpeg', '.mp4': 'video/mp4', '.gif': 'image/gif', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
   const f = path.join(root, p);
-  fs.readFile(f, (e, d) => {
-    if (e) { res.writeHead(404); res.end('404'); return; }
-    const ext = path.extname(f);
-    const ct = ext === '.html' ? 'text/html; charset=utf-8' : ext === '.js' ? 'text/javascript' : 'application/octet-stream';
-    res.writeHead(200, { 'Content-Type': ct, 'Cache-Control': 'no-store' });
-    res.end(d);
+  fs.stat(f, (e, st) => {
+    if (e || !st.isFile()) { res.writeHead(404); res.end('404'); return; }
+    const ext = path.extname(f).toLowerCase();
+    const ct = MIME[ext] || 'application/octet-stream';
+    const base = { 'Content-Type': ct, 'Cache-Control': 'no-store', 'Accept-Ranges': 'bytes' };
+    const range = req.headers.range;
+    if (range) {
+      const m = /bytes=(\d*)-(\d*)/.exec(range);
+      let start = m && m[1] ? parseInt(m[1], 10) : 0;
+      let end = m && m[2] ? parseInt(m[2], 10) : st.size - 1;
+      if (isNaN(start)) start = 0;
+      if (isNaN(end) || end >= st.size) end = st.size - 1;
+      if (start > end) { res.writeHead(416, { 'Content-Range': 'bytes */' + st.size }); res.end(); return; }
+      res.writeHead(206, Object.assign(base, { 'Content-Range': 'bytes ' + start + '-' + end + '/' + st.size, 'Content-Length': end - start + 1 }));
+      fs.createReadStream(f, { start, end }).pipe(res);
+      return;
+    }
+    res.writeHead(200, Object.assign(base, { 'Content-Length': st.size }));
+    fs.createReadStream(f).pipe(res);
   });
 }).listen(PORT, HOST, () => console.log('serving on ' + HOST + ':' + PORT));

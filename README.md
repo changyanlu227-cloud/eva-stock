@@ -20,12 +20,15 @@
 
 ## 背景音效
 
-| 市場狀態 | 音效 |
+| 市場狀態 | 音效／影片 |
 |---|---|
-| 四檔全綠（全漲） | `001.mp3` 循環 |
-| 任一回紅（任一跌） | `002.mp3` 循環 |
+| 四檔全綠（0 跌） | `001.mp3` 循環 |
+| 恰 1 檔紅（1 跌） | `002.mp3` 循環 |
+| 2~4 檔紅（2~4 跌） | `004.mp4` 置中影片窗循環（002 停、004 自帶聲音） |
 | （保留） | `003.mp3` 暫不使用 |
 
+- 升級階梯：0 跌→001、1 跌→002、2~4 跌→004 影片接管；回到 0~1 跌影片取消撥放、音效規則恢復
+- 004 影片窗預設在**畫面中下方**、可拖曳移動（隱藏／再出現時保留位置）
 - **常駐循環**播放、市場狀態切換時換檔；autoplay 被瀏覽器擋時，首次點擊／按鍵後續播
 
 ## 看盤內容
@@ -84,6 +87,7 @@ node _serve.cjs
 | [#1](https://github.com/changyanlu227-cloud/eva-stock/issues/1) | HF Static Space CORS 容錯鏈全滅、看板卡「起動中…」 | ✅ 已修復（並行 races＋jina） |
 | [#2](https://github.com/changyanlu227-cloud/eva-stock/issues/2) | `_shot.cjs` 無人機 Edge 視窗常駐桌面、garden 頁「自己開」（含 session restore） | ✅ 已修復（自己起的 Edge 自己收） |
 | [#3](https://github.com/changyanlu227-cloud/eva-stock/issues/3) | HF git push 拒收 binary mp3（pre-receive declined） | ✅ 避開（binary 一律走 `hf upload`／Xet） |
+| [#4](https://github.com/changyanlu227-cloud/eva-stock/issues/4) | 本地伺服器殭屍進程：port 半死、請求無回應；reload 失敗讓**舊 DOM（含拖曳殘留）被當新版本量測**，誤判影片窗位置偏 72% | ✅ 避開（CommandLine 比對殺進程重啟；量測前先確認 ready） |
 
 ## 免責
 

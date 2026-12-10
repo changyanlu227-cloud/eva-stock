@@ -162,6 +162,12 @@ canvas.spark{width:100%;height:92px;display:block;border:1px solid rgba(255,106,
 /* ── 警告覆蓋層 ── */
 #alertOverlay{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:0;background:rgba(4,3,8,.82);backdrop-filter:blur(2px)}
 #alertOverlay.hidden{display:none}
+/* 004.mp4 影片窗：2~4 檔下跌 → 置中中窗（z-index 100：蓋看板、讓警報層） */
+#sfxVidWrap{position:fixed;left:50%;top:66%;transform:translate(-50%,-50%);z-index:100;width:min(45vw,640px);background:#000;border:2px solid var(--orange);box-shadow:0 0 0 1px rgba(255,106,0,.35),0 0 34px rgba(255,106,0,.45),0 18px 60px rgba(0,0,0,.7);animation:vidIn .35s ease-out;cursor:grab;user-select:none;touch-action:none}
+#sfxVidWrap.hidden{display:none}
+#sfxVid{display:block;width:100%;height:auto;background:#000}
+.vidTag{position:absolute;left:-2px;top:-26px;background:var(--orange);color:#120600;font-size:11px;font-weight:700;letter-spacing:.18em;padding:3px 10px}
+@keyframes vidIn{from{transform:translate(-50%,-50%) scale(.86);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 .stripe{
   width:100%;height:26px;flex:none;
   background:repeating-linear-gradient(45deg,var(--amber) 0 26px,#151018 26px 52px);
@@ -307,6 +313,11 @@ body.critical #statusStrip{background:rgba(60,6,12,.5)}
     <div class="alertHint">ESC 关闭 ・ 跌幅回到警戒线内自动解除</div>
   </div>
   <div class="stripe"></div>
+</div>
+
+<div id="sfxVidWrap" class="hidden" title="拖曳可移動視窗">
+  <video id="sfxVid" src="004.mp4" loop playsinline preload="auto"></video>
+  <div class="vidTag">SIGNAL 004 ・ 2–4 ASSETS DOWN</div>
 </div>
 
 <footer>
@@ -701,30 +712,58 @@ function evaluateAlerts(){
   }
 }
 
-/* ══════════════ 背景音效（常駐循環、狀態切換換檔） ══════════════
-   四檔全綠（全漲）→ 001.mp3；任一回紅（任一跌）→ 002.mp3；003.mp3 保留。
+/* ══════════════ 背景音效／影片（常駐循環、狀態切換換檔） ══════════════
+   0 跌→001.mp3；1 跌→002.mp3；2~4 跌→004.mp4 影片窗接管（002 停）；003.mp3 保留。
+   回到 0~1 跌：影片取消撥放、音效規則恢復。
    autoplay 受限瀏覽器：被擋時記 pending，首次 click／keydown 續播。 */
 const SFX_FILES={allUp:'001.mp3',anyDown:'002.mp3'};
 const sfx={key:null,cur:null,pending:false};
+const vid={on:false,pending:false};
 function sfxDir(d){const v=(d.up!=null)?d.up:(d.chg!=null?d.chg:d.pct);return v;}
+function sfxDowns(){return CARDS.map(c=>state[c.id]).filter(d=>d&&d.ok).filter(d=>sfxDir(d)<0).length;}
 function sfxStateKey(){
   const ds=CARDS.map(c=>state[c.id]).filter(d=>d&&d.ok);
   if(!ds.length)return null;
-  const downs=ds.filter(d=>sfxDir(d)<0).length;
-  return downs===0?'allUp':'anyDown';
+  const n=sfxDowns();
+  return n>=2?'video':(n===0?'allUp':'anyDown');
 }
 function sfxSwitch(){
   const k=sfxStateKey();
   if(!k||k===sfx.key)return;
   sfx.key=k;
   if(sfx.cur){try{sfx.cur.pause();sfx.cur.src='';}catch(e){}sfx.cur=null;}
+  if(k==='video')return;/* 2~4 跌：影片接管、背景樂停 */
   const a=new Audio(SFX_FILES[k]);
   a.loop=true;a.volume=.45;sfx.cur=a;
   a.play().catch(()=>{sfx.pending=true;});
 }
+function vidSwitch(){
+  const on=sfxStateKey()==='video';
+  if(on===vid.on)return;
+  vid.on=on;
+  const w=$('#sfxVidWrap'),v=$('#sfxVid');
+  if(on){w.classList.remove('hidden');v.volume=.45;v.play().catch(()=>{vid.pending=true;});}
+  else{v.pause();w.classList.add('hidden');}
+}
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{
   if(sfx.pending&&sfx.cur){sfx.pending=false;sfx.cur.play().catch(()=>{});}
+  if(vid.pending){vid.pending=false;$('#sfxVid').play().catch(()=>{});}
 },{once:true}));
+/* 004 影片窗拖曳：預設畫面中下方，pointer 拖曳可改位置（隱藏／再出現保留位置） */
+(function(){
+  const w=$('#sfxVidWrap');
+  const pos={x:0,y:0};let drag=false,sx=0,sy=0;
+  const apply=()=>{w.style.left='calc(50% + '+pos.x+'px)';w.style.top='calc(66% + '+pos.y+'px)';};
+  w.addEventListener('pointerdown',e=>{
+    if(e.pointerType==='mouse'&&e.button!==0)return;
+    drag=true;sx=e.clientX-pos.x;sy=e.clientY-pos.y;w.style.cursor='grabbing';
+    try{w.setPointerCapture(e.pointerId);}catch(_){}
+  });
+  w.addEventListener('pointermove',e=>{if(!drag)return;pos.x=e.clientX-sx;pos.y=e.clientY-sy;apply();});
+  const up=e=>{if(!drag)return;drag=false;w.style.cursor='grab';try{w.releasePointerCapture(e.pointerId);}catch(_){}};
+  w.addEventListener('pointerup',up);
+  w.addEventListener('pointercancel',up);
+})();
 
 /* ══════════════ 時鐘 / 倒數 ══════════════ */
 function tickClocks(){
@@ -765,6 +804,7 @@ async function refreshAll(){
   }
   evaluateAlerts();
   sfxSwitch();
+  vidSwitch();
   $('#btnRefresh').textContent='UPDATE ⟳';
   refreshing=false;
 }

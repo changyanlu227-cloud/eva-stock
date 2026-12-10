@@ -88,6 +88,7 @@ node _serve.cjs
 | [#2](https://github.com/changyanlu227-cloud/eva-stock/issues/2) | `_shot.cjs` 無人機 Edge 視窗常駐桌面、garden 頁「自己開」（含 session restore） | ✅ 已修復（自己起的 Edge 自己收） |
 | [#3](https://github.com/changyanlu227-cloud/eva-stock/issues/3) | HF git push 拒收 binary mp3（pre-receive declined） | ✅ 避開（binary 一律走 `hf upload`／Xet） |
 | [#4](https://github.com/changyanlu227-cloud/eva-stock/issues/4) | 本地伺服器殭屍進程：port 半死、請求無回應；reload 失敗讓**舊 DOM（含拖曳殘留）被當新版本量測**，誤判影片窗位置偏 72% | ✅ 避開（CommandLine 比對殺進程重啟；量測前先確認 ready） |
+| [#5](https://github.com/changyanlu227-cloud/eva-stock/issues/5) | 影片 Range 串流客户端斷流：`res` 噴 error uncaught 致 `_serve.cjs` 整包死（exit 255／半死殭屍） | ✅ 已修復（串流護欄＋uncaughtException 兜底，`225a547`） |
 
 ## 免責
 

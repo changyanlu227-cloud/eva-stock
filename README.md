@@ -83,6 +83,7 @@ node _serve.cjs
 |---|---|---|
 | [#1](https://github.com/changyanlu227-cloud/eva-stock/issues/1) | HF Static Space CORS 容錯鏈全滅、看板卡「起動中…」 | ✅ 已修復（並行 races＋jina） |
 | [#2](https://github.com/changyanlu227-cloud/eva-stock/issues/2) | `_shot.cjs` 無人機 Edge 視窗常駐桌面、garden 頁「自己開」（含 session restore） | ✅ 已修復（自己起的 Edge 自己收） |
+| [#3](https://github.com/changyanlu227-cloud/eva-stock/issues/3) | HF git push 拒收 binary mp3（pre-receive declined） | ✅ 避開（binary 一律走 `hf upload`／Xet） |
 
 ## 免責
 

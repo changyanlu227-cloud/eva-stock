@@ -92,14 +92,16 @@ body::after{ /* 掃描線 */
 .live{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--green);letter-spacing:.18em}
 .live i{width:9px;height:9px;border-radius:50%;background:var(--green);box-shadow:0 0 10px var(--green);animation:blink 1.6s infinite}
 @keyframes blink{0%,60%{opacity:1}61%,100%{opacity:.25}}
-#btnRefresh{
+#btnRefresh,#btnSnd{
   font-family:var(--tech);font-weight:700;font-size:12px;letter-spacing:.18em;
   color:var(--orange);background:transparent;border:1px solid var(--orange);
   padding:8px 16px;cursor:pointer;
   clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);
   transition:.15s;
 }
-#btnRefresh:hover{background:var(--orange);color:#120600;box-shadow:0 0 18px rgba(255,106,0,.6)}
+#btnRefresh:hover,#btnSnd:hover{background:var(--orange);color:#120600;box-shadow:0 0 18px rgba(255,106,0,.6)}
+#btnSnd.paused{color:var(--amber);border-color:var(--amber)}
+#btnSnd.paused:hover{background:var(--amber);color:#120600;box-shadow:0 0 18px rgba(255,158,74,.6)}
 /* ── 狀態列 ── */
 #statusStrip{
   position:relative;z-index:5;
@@ -167,6 +169,8 @@ canvas.spark{width:100%;height:92px;display:block;border:1px solid rgba(255,106,
 #sfxVidWrap.hidden{display:none}
 #sfxVid{display:block;width:100%;height:auto;background:#000}
 .vidTag{position:absolute;left:-2px;top:-26px;background:var(--orange);color:#120600;font-size:11px;font-weight:700;letter-spacing:.18em;padding:3px 10px}
+#vidClose{position:absolute;right:-2px;top:-26px;background:#000;color:var(--orange);border:1px solid var(--orange);font-family:var(--tech);font-weight:700;font-size:11px;letter-spacing:.14em;padding:4px 10px;cursor:pointer}
+#vidClose:hover{background:var(--orange);color:#120600}
 @keyframes vidIn{from{transform:translate(-50%,-50%) scale(.86);opacity:0}to{transform:translate(-50%,-50%) scale(1);opacity:1}}
 .stripe{
   width:100%;height:26px;flex:none;
@@ -289,6 +293,7 @@ body.critical #statusStrip{background:rgba(60,6,12,.5)}
   <div class="controls">
     <span class="live"><i></i>LIVE</span>
     <button id="btnRefresh" title="快捷鍵 R">UPDATE ⟳</button>
+    <button id="btnSnd" title="快捷鍵 M：暫停／Resume 音樂（含影片聲音）">MUSIC ⏸ PAUSE</button>
   </div>
 </header>
 
@@ -318,6 +323,7 @@ body.critical #statusStrip{background:rgba(60,6,12,.5)}
 <div id="sfxVidWrap" class="hidden" title="拖曳可移動視窗">
   <video id="sfxVid" src="004.mp4" loop playsinline preload="auto"></video>
   <div class="vidTag">SIGNAL 004 ・ 2–4 ASSETS DOWN</div>
+  <button id="vidClose" title="關閉影片（背景音樂接續）">CLOSE ✕</button>
 </div>
 
 <footer>
@@ -715,17 +721,20 @@ function evaluateAlerts(){
 /* ══════════════ 背景音效／影片（常駐循環、狀態切換換檔） ══════════════
    0 跌→001.mp3；1 跌→002.mp3；2~4 跌→004.mp4 影片窗接管（002 停）；003.mp3 保留。
    回到 0~1 跌：影片取消撥放、音效規則恢復。
+   CLOSE ✕：關閉影片窗→背景樂依跌檔數接續；跌回 0~1 重置關閉態、影片可再出現。
+   MUSIC ⏸/▶（M 鍵）：音樂總暫停／恢復（含影片聲音）。
    autoplay 受限瀏覽器：被擋時記 pending，首次 click／keydown 續播。 */
 const SFX_FILES={allUp:'001.mp3',anyDown:'002.mp3'};
 const sfx={key:null,cur:null,pending:false};
-const vid={on:false,pending:false};
+const vid={on:false,pending:false,closed:false};
+const snd={paused:false};
 function sfxDir(d){const v=(d.up!=null)?d.up:(d.chg!=null?d.chg:d.pct);return v;}
 function sfxDowns(){return CARDS.map(c=>state[c.id]).filter(d=>d&&d.ok).filter(d=>sfxDir(d)<0).length;}
 function sfxStateKey(){
   const ds=CARDS.map(c=>state[c.id]).filter(d=>d&&d.ok);
   if(!ds.length)return null;
   const n=sfxDowns();
-  return n>=2?'video':(n===0?'allUp':'anyDown');
+  return n>=2&&!vid.closed?'video':(n===0?'allUp':'anyDown');
 }
 function sfxSwitch(){
   const k=sfxStateKey();
@@ -735,17 +744,33 @@ function sfxSwitch(){
   if(k==='video')return;/* 2~4 跌：影片接管、背景樂停 */
   const a=new Audio(SFX_FILES[k]);
   a.loop=true;a.volume=.45;sfx.cur=a;
-  a.play().catch(()=>{sfx.pending=true;});
+  if(!snd.paused)a.play().catch(()=>{sfx.pending=true;});
 }
 function vidSwitch(){
+  if(sfxDowns()<2)vid.closed=false;/* 跌回 0~1：重置關閉態，下輪 2~4 跌影片可再出現 */
   const on=sfxStateKey()==='video';
   if(on===vid.on)return;
   vid.on=on;
   const w=$('#sfxVidWrap'),v=$('#sfxVid');
-  if(on){w.classList.remove('hidden');v.volume=.45;v.play().catch(()=>{vid.pending=true;});}
+  if(on){w.classList.remove('hidden');v.volume=.45;if(!snd.paused)v.play().catch(()=>{vid.pending=true;});}
   else{v.pause();w.classList.add('hidden');}
 }
+/* ══ 音樂總開關（含影片聲音）：暫停／恢復（MUSIC 鈕／M 鍵） ══ */
+function sndApply(){
+  const b=$('#btnSnd');
+  if(snd.paused){
+    if(sfx.cur)try{sfx.cur.pause();}catch(e){}
+    if(vid.on)try{$('#sfxVid').pause();}catch(e){}
+    b.textContent='MUSIC ▶ RESUME';b.classList.add('paused');
+  }else{
+    if(sfx.cur&&sfxStateKey()!=='video')try{sfx.cur.play().catch(()=>{});}catch(e){}
+    if(vid.on)try{$('#sfxVid').play().catch(()=>{});}catch(e){}
+    b.textContent='MUSIC ⏸ PAUSE';b.classList.remove('paused');
+  }
+}
+function sndToggle(){snd.paused=!snd.paused;sndApply();}
 ['pointerdown','keydown'].forEach(ev=>addEventListener(ev,()=>{
+  if(snd.paused)return;/* 總開關暫停中：不自動續播 */
   if(sfx.pending&&sfx.cur){sfx.pending=false;sfx.cur.play().catch(()=>{});}
   if(vid.pending){vid.pending=false;$('#sfxVid').play().catch(()=>{});}
 },{once:true}));
@@ -755,6 +780,7 @@ function vidSwitch(){
   const pos={x:0,y:0};let drag=false,sx=0,sy=0;
   const apply=()=>{w.style.left='calc(50% + '+pos.x+'px)';w.style.top='calc(66% + '+pos.y+'px)';};
   w.addEventListener('pointerdown',e=>{
+    if(e.target.id==='vidClose')return;/* 按 CLOSE ✕ 不觸發拖曳 */
     if(e.pointerType==='mouse'&&e.button!==0)return;
     drag=true;sx=e.clientX-pos.x;sy=e.clientY-pos.y;w.style.cursor='grabbing';
     try{w.setPointerCapture(e.pointerId);}catch(_){}
@@ -764,6 +790,14 @@ function vidSwitch(){
   w.addEventListener('pointerup',up);
   w.addEventListener('pointercancel',up);
 })();
+
+/* ══ 音樂總開關按鈕（快捷鍵 M）：暫停／恢復背景樂＋影片聲音 ══ */
+$('#btnSnd').addEventListener('click',sndToggle);
+/* ══ CLOSE ✕：關閉影片窗→背景樂依跌檔數接續（2~4 跌落回 002）；
+     sfx.key=null 強迫 sfxSwitch 重評；跌回 0~1 跌時 vidSwitch 自動重置關閉態 ══ */
+$('#vidClose').addEventListener('click',()=>{
+  vid.closed=true;sfx.key=null;sfxSwitch();vidSwitch();sndApply();
+});
 
 /* ══════════════ 時鐘 / 倒數 ══════════════ */
 function tickClocks(){
@@ -838,6 +872,7 @@ $('#alertClose').addEventListener('click',()=>{alertDismissed=true;$('#alertOver
 addEventListener('keydown',e=>{
   if(e.key==='r'||e.key==='R')refreshAll();
   if(e.key==='Escape'){alertDismissed=true;$('#alertOverlay').classList.add('hidden');}
+  if(e.key==='m'||e.key==='M')sndToggle();
 });
 addEventListener('resize',()=>{for(const c of CARDS)if(state[c.id])renderCard(c,state[c.id]);});
 tickClocks();
